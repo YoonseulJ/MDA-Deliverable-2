@@ -31,11 +31,11 @@ question. This will guide your work through Milestone 2:
 
 <!-------------------------- Start your work below ---------------------------->
 
-Q1 (Primary): Is there a relationship between the general cause and most
-common size type of a fire?
+Q1 (Primary): Is there a relationship between the size class and
+temperature of a fire?
 
-Q2 (Secondary): Does the relationship between the general cause and
-common size type of a fire change based on location?
+Q2 (Secondary): Does the relationship between the size class and
+temperature of a fire change based on the general cause?
 
 <!----------------------------------------------------------------------------->
 
@@ -97,25 +97,26 @@ readable x and y column names
 ``` r
 wildfire |> 
     filter(!is.na(temperature)) |>
-    ggplot(aes(x = temperature)) + geom_histogram() +
+    ggplot(aes(x = temperature)) + geom_histogram(bins = 25) +
     labs(
         title = 'Distribution of Fire Temperatures',
         x = 'Temperature') +
     theme(legend.position = 'bottom')
 ```
 
-    `stat_bin()` using `bins = 30`. Pick better value `binwidth`.
-
 ![](mini-data-analysis-deliverable-2_files/figure-commonmark/unnamed-chunk-3-1.png)
 
 ``` r
 wildfire |>
     filter(!is.na(size_class)) |>
-    ggplot(aes(x = size_class)) + geom_bar() +
+    count(size_class) |>
+    mutate(prop = n / sum(n)) |>
+    ggplot(aes(x = size_class, y = prop)) +
+    geom_col() +
+    scale_y_continuous(labels = scales::percent) +
     labs(
-        title = 'Distribution of Fire Temperatures',
-        x = 'Temperature') +
-    theme(legend.position = 'bottom')
+        title = 'Proportion of Fires by Size Class',
+         x = 'Size Class', y = 'Percent of Fires')
 ```
 
 ![](mini-data-analysis-deliverable-2_files/figure-commonmark/unnamed-chunk-3-2.png)
@@ -169,9 +170,27 @@ Task:
 
 ``` r
 # Plot 1
+wildfire |>
+    filter(!is.na(temperature), !is.na(size_class)) |>
+    ggplot(aes(x = size_class, y = temperature)) +
+    geom_boxplot(outlier.shape = NA) +
+    geom_jitter(width = 0.2, alpha = 0.2) +
+    labs(
+        title = 'Fire Temperature by Size Class',
+         x = 'Size Class', y = 'Temperature')
 ```
 
-Discussion:
+![](mini-data-analysis-deliverable-2_files/figure-commonmark/unnamed-chunk-4-1.png)
+
+Discussion: The boxplot suggests there is a positive relationship
+between size class and temperature as every size class has a much higher
+concentration of high temperature fires. Additionally, median
+temperature rises steadily from size class A to E suggesting larger
+fires tend to occur at higher temperatures. Larger class fires almost
+never occur in cold conditions, but small class fires happen across
+nearly the whole temperature range. Based on the plot, I would like to
+check whether the differences in mean temperature between size classes
+are statistically meaningful.
 
 **Secondary Question:**
 
@@ -179,9 +198,24 @@ Task:
 
 ``` r
 # Plot 2
+wildfire |>
+    filter(!is.na(temperature), !is.na(size_class), !is.na(general_cause)) |>
+    ggplot(aes(x = size_class, y = temperature)) +
+    geom_boxplot() +
+    facet_wrap(~ general_cause) +
+    labs(
+        title = 'Fire Temperature by Size Class and General Cause',
+         x = 'Size Class', y = 'Temperature')
 ```
 
-Discussion:
+![](mini-data-analysis-deliverable-2_files/figure-commonmark/unnamed-chunk-5-1.png)
+
+Discussion: The relationship looks different across causes which
+suggests cause may have an influence on the relationship between size
+class and temperature. Several causes show a clear increasing trend in
+median temperature from classes A to E while some are fairly unchanging
+across classes and others such as Forest Industry fires seem to occur at
+lower temperatures than most other causes.
 
 <!----------------------------------------------------------------------------->
 
@@ -192,6 +226,166 @@ this variable with respect to the research question. Store the model
 object as a variable, and print its output to screen.
 
 <!-------------------------- Start your work below ---------------------------->
+
+``` r
+fires_lm <- lm(temperature ~ size_class * general_cause, data = wildfire)
+fires_lm
+```
+
+    Call:
+    lm(formula = temperature ~ size_class * general_cause, data = wildfire)
+
+    Coefficients:
+                                     (Intercept)  
+                                        15.45324  
+                                     size_classB  
+                                         1.66560  
+                                     size_classC  
+                                         3.81397  
+                                     size_classD  
+                                         2.10231  
+                                     size_classE  
+                                         2.93009  
+                    general_causeForest Industry  
+                                        -6.15324  
+                         general_causeGovernment  
+                                        -1.27172  
+                         general_causeIncendiary  
+                                        -0.97613  
+                          general_causeLightning  
+                                         5.55145  
+                 general_causeOil & Gas Industry  
+                                         0.69801  
+                     general_causeOther Industry  
+                                         0.89354  
+                general_causePower Line Industry  
+                                         0.86271  
+                    general_causePrescribed Fire  
+                                        -2.81324  
+                           general_causeRailroad  
+                                         1.82214  
+                         general_causeRecreation  
+                                        -0.43598  
+                           general_causeResident  
+                                        -0.26542  
+                            general_causeRestart  
+                                         3.02350  
+                general_causeUnder Investigation  
+                                        -3.69991  
+                       general_causeUndetermined  
+                                         1.37866  
+        size_classB:general_causeForest Industry  
+                                        -3.71828  
+        size_classC:general_causeForest Industry  
+                                        -0.06134  
+        size_classD:general_causeForest Industry  
+                                         3.34769  
+        size_classE:general_causeForest Industry  
+                                        -0.98009  
+             size_classB:general_causeGovernment  
+                                         1.25680  
+             size_classC:general_causeGovernment  
+                                         2.55451  
+             size_classD:general_causeGovernment  
+                                         8.21617  
+             size_classE:general_causeGovernment  
+                                         3.38839  
+             size_classB:general_causeIncendiary  
+                                        -1.42059  
+             size_classC:general_causeIncendiary  
+                                        -4.57627  
+             size_classD:general_causeIncendiary  
+                                         1.41288  
+             size_classE:general_causeIncendiary  
+                                         2.14835  
+              size_classB:general_causeLightning  
+                                        -0.13010  
+              size_classC:general_causeLightning  
+                                        -1.13366  
+              size_classD:general_causeLightning  
+                                         0.66363  
+              size_classE:general_causeLightning  
+                                         0.23996  
+     size_classB:general_causeOil & Gas Industry  
+                                        -0.93509  
+     size_classC:general_causeOil & Gas Industry  
+                                        -2.53665  
+     size_classD:general_causeOil & Gas Industry  
+                                         2.90643  
+     size_classE:general_causeOil & Gas Industry  
+                                         3.71866  
+         size_classB:general_causeOther Industry  
+                                        -3.50297  
+         size_classC:general_causeOther Industry  
+                                       -10.08297  
+         size_classD:general_causeOther Industry  
+                                        -5.44909  
+         size_classE:general_causeOther Industry  
+                                         8.72313  
+    size_classB:general_causePower Line Industry  
+                                        -0.87162  
+    size_classC:general_causePower Line Industry  
+                                        -2.16718  
+    size_classD:general_causePower Line Industry  
+                                         1.48729  
+    size_classE:general_causePower Line Industry  
+                                         0.16572  
+        size_classB:general_causePrescribed Fire  
+                                         0.02774  
+        size_classC:general_causePrescribed Fire  
+                                        -6.45397  
+        size_classD:general_causePrescribed Fire  
+                                         8.25769  
+        size_classE:general_causePrescribed Fire  
+                                         6.42991  
+               size_classB:general_causeRailroad  
+                                        -1.68812  
+               size_classC:general_causeRailroad  
+                                         0.66065  
+               size_classD:general_causeRailroad  
+                                         2.12230  
+               size_classE:general_causeRailroad  
+                                              NA  
+             size_classB:general_causeRecreation  
+                                        -2.24980  
+             size_classC:general_causeRecreation  
+                                        -3.82137  
+             size_classD:general_causeRecreation  
+                                        -0.04815  
+             size_classE:general_causeRecreation  
+                                         1.18598  
+               size_classB:general_causeResident  
+                                        -1.22041  
+               size_classC:general_causeResident  
+                                        -4.03162  
+               size_classD:general_causeResident  
+                                        -2.32461  
+               size_classE:general_causeResident  
+                                        -0.78458  
+                size_classB:general_causeRestart  
+                                        -0.31293  
+                size_classC:general_causeRestart  
+                                        -0.62405  
+                size_classD:general_causeRestart  
+                                         4.92094  
+                size_classE:general_causeRestart  
+                                              NA  
+    size_classB:general_causeUnder Investigation  
+                                        -1.35577  
+    size_classC:general_causeUnder Investigation  
+                                        -8.06730  
+    size_classD:general_causeUnder Investigation  
+                                         2.47769  
+    size_classE:general_causeUnder Investigation  
+                                        10.61658  
+           size_classB:general_causeUndetermined  
+                                        -1.92593  
+           size_classC:general_causeUndetermined  
+                                        -3.66684  
+           size_classD:general_causeUndetermined  
+                                         1.89912  
+           size_classE:general_causeUndetermined  
+                                         4.11801  
 
 <!----------------------------------------------------------------------------->
 
@@ -209,7 +403,30 @@ Y, or a single value like a regression coefficient or a p-value.
 
 <!-------------------------- Start your work below ---------------------------->
 
+``` r
+get_regression_table(fires_lm)
+```
+
+    # A tibble: 75 × 7
+       term                   estimate std_error statistic p_value lower_ci upper_ci
+       <chr>                     <dbl>     <dbl>     <dbl>   <dbl>    <dbl>    <dbl>
+     1 intercept                15.5       0.36     43.0     0       14.7     16.2  
+     2 size_class-B              1.67      0.6       2.77    0.006    0.489    2.84 
+     3 size_class-C              3.81      0.956     3.99    0        1.94     5.69 
+     4 size_class-D              2.10      2.33      0.901   0.368   -2.47     6.68 
+     5 size_class-E              2.93      2.85      1.03    0.303   -2.65     8.51 
+     6 general_cause-Forest …   -6.15      0.515   -11.9     0       -7.16    -5.14 
+     7 general_cause-Governm…   -1.27      0.806    -1.58    0.115   -2.85     0.308
+     8 general_cause-Incendi…   -0.976     0.409    -2.38    0.017   -1.78    -0.174
+     9 general_cause-Lightni…    5.55      0.373    14.9     0        4.82     6.28 
+    10 general_cause-Oil & G…    0.698     0.548     1.27    0.203   -0.377    1.77 
+    # ℹ 65 more rows
+
 <!----------------------------------------------------------------------------->
+
+I produced the regression table, looking at the estimate column where
+each size_class B-E gives the difference in mean temperature compared
+with size class A.
 
 # Task 4: Reading and writing data
 
@@ -231,6 +448,17 @@ file in your `output` folder. Use the `here::here()` function.
 
 <!-------------------------- Start your work below ---------------------------->
 
+``` r
+dir.create(here::here("output"), showWarnings = FALSE)
+
+summ_temps <- wildfire |>
+    filter(!is.na(temperature)) |>
+    group_by(general_cause) |>
+    summarize(avg_temp = mean(temperature))
+
+write_csv(summ_temps, here::here('output', 'fire_relations.csv'))
+```
+
 <!----------------------------------------------------------------------------->
 
 ### 4.2 Input Using `here()` (3 points)
@@ -242,6 +470,167 @@ Use the functions `saveRDS()` and `readRDS()`.
 - The same robustness and reproducibility criteria as in 4.1 apply here.
 
 <!-------------------------- Start your work below ---------------------------->
+
+``` r
+saveRDS(fires_lm, here::here('output', "fires_lm.rds"))
+fire_model_loaded <- readRDS(here::here('output', 'fires_lm.rds'))
+fire_model_loaded
+```
+
+    Call:
+    lm(formula = temperature ~ size_class * general_cause, data = wildfire)
+
+    Coefficients:
+                                     (Intercept)  
+                                        15.45324  
+                                     size_classB  
+                                         1.66560  
+                                     size_classC  
+                                         3.81397  
+                                     size_classD  
+                                         2.10231  
+                                     size_classE  
+                                         2.93009  
+                    general_causeForest Industry  
+                                        -6.15324  
+                         general_causeGovernment  
+                                        -1.27172  
+                         general_causeIncendiary  
+                                        -0.97613  
+                          general_causeLightning  
+                                         5.55145  
+                 general_causeOil & Gas Industry  
+                                         0.69801  
+                     general_causeOther Industry  
+                                         0.89354  
+                general_causePower Line Industry  
+                                         0.86271  
+                    general_causePrescribed Fire  
+                                        -2.81324  
+                           general_causeRailroad  
+                                         1.82214  
+                         general_causeRecreation  
+                                        -0.43598  
+                           general_causeResident  
+                                        -0.26542  
+                            general_causeRestart  
+                                         3.02350  
+                general_causeUnder Investigation  
+                                        -3.69991  
+                       general_causeUndetermined  
+                                         1.37866  
+        size_classB:general_causeForest Industry  
+                                        -3.71828  
+        size_classC:general_causeForest Industry  
+                                        -0.06134  
+        size_classD:general_causeForest Industry  
+                                         3.34769  
+        size_classE:general_causeForest Industry  
+                                        -0.98009  
+             size_classB:general_causeGovernment  
+                                         1.25680  
+             size_classC:general_causeGovernment  
+                                         2.55451  
+             size_classD:general_causeGovernment  
+                                         8.21617  
+             size_classE:general_causeGovernment  
+                                         3.38839  
+             size_classB:general_causeIncendiary  
+                                        -1.42059  
+             size_classC:general_causeIncendiary  
+                                        -4.57627  
+             size_classD:general_causeIncendiary  
+                                         1.41288  
+             size_classE:general_causeIncendiary  
+                                         2.14835  
+              size_classB:general_causeLightning  
+                                        -0.13010  
+              size_classC:general_causeLightning  
+                                        -1.13366  
+              size_classD:general_causeLightning  
+                                         0.66363  
+              size_classE:general_causeLightning  
+                                         0.23996  
+     size_classB:general_causeOil & Gas Industry  
+                                        -0.93509  
+     size_classC:general_causeOil & Gas Industry  
+                                        -2.53665  
+     size_classD:general_causeOil & Gas Industry  
+                                         2.90643  
+     size_classE:general_causeOil & Gas Industry  
+                                         3.71866  
+         size_classB:general_causeOther Industry  
+                                        -3.50297  
+         size_classC:general_causeOther Industry  
+                                       -10.08297  
+         size_classD:general_causeOther Industry  
+                                        -5.44909  
+         size_classE:general_causeOther Industry  
+                                         8.72313  
+    size_classB:general_causePower Line Industry  
+                                        -0.87162  
+    size_classC:general_causePower Line Industry  
+                                        -2.16718  
+    size_classD:general_causePower Line Industry  
+                                         1.48729  
+    size_classE:general_causePower Line Industry  
+                                         0.16572  
+        size_classB:general_causePrescribed Fire  
+                                         0.02774  
+        size_classC:general_causePrescribed Fire  
+                                        -6.45397  
+        size_classD:general_causePrescribed Fire  
+                                         8.25769  
+        size_classE:general_causePrescribed Fire  
+                                         6.42991  
+               size_classB:general_causeRailroad  
+                                        -1.68812  
+               size_classC:general_causeRailroad  
+                                         0.66065  
+               size_classD:general_causeRailroad  
+                                         2.12230  
+               size_classE:general_causeRailroad  
+                                              NA  
+             size_classB:general_causeRecreation  
+                                        -2.24980  
+             size_classC:general_causeRecreation  
+                                        -3.82137  
+             size_classD:general_causeRecreation  
+                                        -0.04815  
+             size_classE:general_causeRecreation  
+                                         1.18598  
+               size_classB:general_causeResident  
+                                        -1.22041  
+               size_classC:general_causeResident  
+                                        -4.03162  
+               size_classD:general_causeResident  
+                                        -2.32461  
+               size_classE:general_causeResident  
+                                        -0.78458  
+                size_classB:general_causeRestart  
+                                        -0.31293  
+                size_classC:general_causeRestart  
+                                        -0.62405  
+                size_classD:general_causeRestart  
+                                         4.92094  
+                size_classE:general_causeRestart  
+                                              NA  
+    size_classB:general_causeUnder Investigation  
+                                        -1.35577  
+    size_classC:general_causeUnder Investigation  
+                                        -8.06730  
+    size_classD:general_causeUnder Investigation  
+                                         2.47769  
+    size_classE:general_causeUnder Investigation  
+                                        10.61658  
+           size_classB:general_causeUndetermined  
+                                        -1.92593  
+           size_classC:general_causeUndetermined  
+                                        -3.66684  
+           size_classD:general_causeUndetermined  
+                                         1.89912  
+           size_classE:general_causeUndetermined  
+                                         4.11801  
 
 <!----------------------------------------------------------------------------->
 

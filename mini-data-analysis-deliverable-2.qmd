@@ -82,7 +82,7 @@ Clearly label the variable that is being plotted in each plot. Make sure the out
 
 wildfire |> 
     filter(!is.na(temperature)) |>
-    ggplot(aes(x = temperature)) + geom_histogram() +
+    ggplot(aes(x = temperature)) + geom_histogram(bins = 25) +
     labs(
         title = 'Distribution of Fire Temperatures',
         x = 'Temperature') +
@@ -156,7 +156,7 @@ wildfire |>
 
 
 Discussion:
-
+The boxplot suggests there is a positive relationship between size class and temperature as every size class has a much higher concentration of high temperature fires. Additionally, median temperature rises steadily from size class A to E suggesting larger fires tend to occur at higher temperatures. Larger class fires almost never occur in cold conditions, but small class fires happen across nearly the whole temperature range. Based on the plot, I would like to check whether the differences in mean temperature between size classes are statistically meaningful.
 
 **Secondary Question:**
 
@@ -170,12 +170,13 @@ wildfire |>
     ggplot(aes(x = size_class, y = temperature)) +
     geom_boxplot() +
     facet_wrap(~ general_cause) +
-    labs(title = 'Fire Temperature by Size Class and General Cause',
+    labs(
+        title = 'Fire Temperature by Size Class and General Cause',
          x = 'Size Class', y = 'Temperature')
 ```
 
 Discussion:
-
+The relationship looks different across causes which suggests cause may have an influence on the relationship between size class and temperature. Several causes show a clear increasing trend in median temperature from classes A to E while some are fairly unchanging across classes and others such as Forest Industry fires seem to occur at lower temperatures than most other causes. 
 
 <!----------------------------------------------------------------------------->
 
@@ -187,8 +188,8 @@ Fit a linear model or run a hypothesis test that provides insight on this variab
 
 <!-------------------------- Start your work below ---------------------------->
 ```{r}
-
-
+fires_lm <- lm(temperature ~ size_class * general_cause, data = wildfire)
+fires_lm
 ```
 
 <!----------------------------------------------------------------------------->
@@ -203,10 +204,12 @@ Produce something relevant from your fitted model: either predictions on Y, or a
 
 <!-------------------------- Start your work below ---------------------------->
 ```{r}
-
+get_regression_table(fires_lm)
 
 ```
 <!----------------------------------------------------------------------------->
+
+I produced the regression table, looking at the estimate column where each size_class B-E gives the difference in mean temperature compared with size class A.
 
 # Task 4: Reading and writing data
 
@@ -220,7 +223,16 @@ Take a summary table that you made from Task 2.1, and write it as a csv file in 
 -   **Reproducibility criteria**: You should be able to delete the csv file, and remake it simply by rendering this `.qmd` file.
 
 <!-------------------------- Start your work below ---------------------------->
+```{r}
+dir.create(here::here("output"), showWarnings = FALSE)
 
+summ_temps <- wildfire |>
+    filter(!is.na(temperature)) |>
+    group_by(general_cause) |>
+    summarize(avg_temp = mean(temperature))
+
+write_csv(summ_temps, here::here('output', 'fire_relations.csv'))
+```
 <!----------------------------------------------------------------------------->
 
 ### 4.2 Input Using `here()` (3 points)
@@ -230,7 +242,11 @@ Write your model object from Task 3.2 to an R binary file (an RDS), and load it 
 -   The same robustness and reproducibility criteria as in 4.1 apply here.
 
 <!-------------------------- Start your work below ---------------------------->
-
+```{r}
+saveRDS(fires_lm, here::here('output', "fires_lm.rds"))
+fire_model_loaded <- readRDS(here::here('output', 'fires_lm.rds'))
+fire_model_loaded
+```
 <!----------------------------------------------------------------------------->
 
 
