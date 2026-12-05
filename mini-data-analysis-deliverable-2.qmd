@@ -22,7 +22,7 @@ library(tidyverse)
 library(diversedata)
 
 #--- Add any other packages below this line ---#
-
+library(moderndive)
 
 ```
 
@@ -36,9 +36,9 @@ First, write out the two research questions you defined in Milestone 1. If you'd
 
 <!-------------------------- Start your work below ---------------------------->
 
-Q1 (Primary):  *FILL_THIS_IN*
+Q1 (Primary):  Is there a relationship between the size class and temperature of a fire?
 
-Q2 (Secondary):  *FILL_THIS_IN*
+Q2 (Secondary): Does the relationship between the size class and temperature of a fire change based on the general cause?
 
 
 <!----------------------------------------------------------------------------->
@@ -57,8 +57,10 @@ Show the outputted table.
 
 <!-------------------------- Start your work below ---------------------------->
 ```{r}
-
-
+wildfire |>
+    filter(!is.na(temperature)) |>
+    group_by(general_cause) |>
+    summarize(avg_temp = mean(temperature))
 
 
 ```
@@ -78,7 +80,25 @@ Clearly label the variable that is being plotted in each plot. Make sure the out
 <!-------------------------- Start your work below ---------------------------->
 ```{r}
 
+wildfire |> 
+    filter(!is.na(temperature)) |>
+    ggplot(aes(x = temperature)) + geom_histogram() +
+    labs(
+        title = 'Distribution of Fire Temperatures',
+        x = 'Temperature') +
+    theme(legend.position = 'bottom')
 
+
+wildfire |>
+    filter(!is.na(size_class)) |>
+    count(size_class) |>
+    mutate(prop = n / sum(n)) |>
+    ggplot(aes(x = size_class, y = prop)) +
+    geom_col() +
+    scale_y_continuous(labels = scales::percent) +
+    labs(
+        title = 'Proportion of Fires by Size Class',
+         x = 'Size Class', y = 'Percent of Fires')
 
 
 ```
@@ -124,11 +144,19 @@ Task:
 
 ```{r}
 # Plot 1
-
+wildfire |>
+    filter(!is.na(temperature), !is.na(size_class)) |>
+    ggplot(aes(x = size_class, y = temperature)) +
+    geom_boxplot(outlier.shape = NA) +
+    geom_jitter(width = 0.2, alpha = 0.2) +
+    labs(
+        title = 'Fire Temperature by Size Class',
+         x = 'Size Class', y = 'Temperature')
 ```
 
 
 Discussion:
+
 
 **Secondary Question:**
 
@@ -137,6 +165,13 @@ Task:
 
 ```{r}
 # Plot 2
+wildfire |>
+    filter(!is.na(temperature), !is.na(size_class), !is.na(general_cause)) |>
+    ggplot(aes(x = size_class, y = temperature)) +
+    geom_boxplot() +
+    facet_wrap(~ general_cause) +
+    labs(title = 'Fire Temperature by Size Class and General Cause',
+         x = 'Size Class', y = 'Temperature')
 ```
 
 Discussion:
@@ -151,6 +186,10 @@ Discussion:
 Fit a linear model or run a hypothesis test that provides insight on this variable with respect to the research question. Store the model object as a variable, and print its output to screen. 
 
 <!-------------------------- Start your work below ---------------------------->
+```{r}
+
+
+```
 
 <!----------------------------------------------------------------------------->
 
@@ -163,7 +202,10 @@ Produce something relevant from your fitted model: either predictions on Y, or a
 -   Obtain your results using the `moderndive` package we have used in class.
 
 <!-------------------------- Start your work below ---------------------------->
+```{r}
 
+
+```
 <!----------------------------------------------------------------------------->
 
 # Task 4: Reading and writing data
